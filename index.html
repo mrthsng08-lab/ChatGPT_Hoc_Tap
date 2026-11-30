@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ChatGPT hỗ trợ học tập</title>
+  <style>
+    :root { --primary:#2563eb; --bg:#f4f7fb; --ink:#172033; --muted:#64748b; }
+    * { box-sizing:border-box; }
+    body { margin:0; font-family:Arial, sans-serif; color:var(--ink); background:var(--bg); }
+    .app { display:grid; grid-template-columns:260px 1fr; min-height:100vh; }
+    aside { background:#111827; color:white; padding:26px 18px; }
+    .brand { font-size:21px; font-weight:700; margin:4px 8px 8px; }
+    .subbrand { color:#cbd5e1; font-size:13px; margin:0 8px 28px; line-height:1.5; }
+    .nav-label { color:#94a3b8; font-size:11px; text-transform:uppercase; letter-spacing:1px; margin:20px 9px 10px; }
+    .nav button { width:100%; border:0; color:#dbeafe; background:transparent; text-align:left; padding:13px 12px; border-radius:9px; cursor:pointer; font-size:14px; margin:3px 0; }
+    .nav button:hover,.nav button.active { background:#263449; color:white; }
+    .side-note { color:#94a3b8; font-size:12px; line-height:1.5; margin:28px 9px; }
+    main { padding:36px clamp(18px,5vw,70px); max-width:1100px; width:100%; }
+    .topline { color:var(--primary); font-weight:700; font-size:12px; letter-spacing:1.4px; text-transform:uppercase; }
+    h1 { margin:10px 0 8px; font-size:30px; }
+    .intro { color:var(--muted); margin:0 0 26px; line-height:1.6; }
+    .panel { background:white; border:1px solid #e2e8f0; border-radius:16px; padding:24px; box-shadow:0 8px 24px #0f172a0a; }
+    .panel h2 { font-size:19px; margin:0 0 8px; }
+    .hint { color:var(--muted); font-size:13px; margin:0 0 20px; line-height:1.5; }
+    label { display:block; font-weight:600; font-size:14px; margin:16px 0 8px; }
+    textarea, select { width:100%; border:1px solid #cbd5e1; border-radius:10px; padding:13px 14px; font:14px Arial; color:var(--ink); background:white; outline:none; }
+    textarea { min-height:150px; resize:vertical; line-height:1.5; }
+    textarea:focus,select:focus { border-color:var(--primary); box-shadow:0 0 0 3px #2563eb18; }
+    .row { display:grid; grid-template-columns:1fr 1fr; gap:16px; }
+    .primary { margin-top:18px; background:var(--primary); color:white; border:0; border-radius:10px; padding:12px 19px; font-weight:700; cursor:pointer; }
+    .primary:hover { background:#1d4ed8; }
+    .result { display:none; margin-top:22px; border:1px solid #bfdbfe; background:#eff6ff; border-radius:12px; padding:18px; line-height:1.65; white-space:pre-wrap; }
+    .result h3 { margin:0 0 10px; font-size:16px; }
+    .warning { margin-top:20px; color:#854d0e; background:#fffbeb; border:1px solid #fde68a; padding:12px 14px; border-radius:10px; font-size:12px; line-height:1.5; }
+    .footer { color:#94a3b8; font-size:12px; margin-top:24px; }
+    @media(max-width:760px) { .app { grid-template-columns:1fr; } aside { padding:18px; } .nav { display:grid; grid-template-columns:1fr 1fr; gap:4px; } .nav-label,.side-note { display:none; } main { padding:24px 16px; } .row { grid-template-columns:1fr; gap:0; } h1 { font-size:25px; } }
+  </style>
+</head>
+<body>
+<div class="app">
+  <aside>
+    <div class="brand">📚 Study AI</div>
+    <p class="subbrand">Ứng dụng ChatGPT hỗ trợ học tập và nghiên cứu</p>
+    <div class="nav-label">Công cụ học tập</div>
+    <nav class="nav">
+      <button class="active" data-page="explain">📖 Giải thích bài học</button>
+      <button data-page="quiz">✍️ Tạo câu hỏi ôn tập</button>
+      <button data-page="summary">📝 Tóm tắt tài liệu</button>
+      <button data-page="prompt">💡 Cải thiện Prompt</button>
+    </nav>
+    <p class="side-note">Bản demo giao diện HTML/CSS/JavaScript. Kết quả minh họa được tạo tại trình duyệt, chưa kết nối dịch vụ AI.</p>
+  </aside>
+
+  <main>
+    <div class="topline">Trợ lý học tập thông minh</div>
+    <h1 id="pageTitle">Giải thích bài học</h1>
+    <p class="intro" id="pageIntro">Nhập một khái niệm để nhận phần giải thích dễ hiểu, phù hợp với trình độ của bạn.</p>
+
+    <section class="panel">
+      <div id="formArea"></div>
+      <button class="primary" id="runBtn">Thực hiện</button>
+      <div class="result" id="result" aria-live="polite"></div>
+    </section>
+    <div class="warning"><strong>Lưu ý:</strong> Đây là phiên bản demo chạy độc lập để minh họa giao diện và quy trình sử dụng. Muốn nhận câu trả lời AI thực tế cần kết nối API thông qua máy chủ backend an toàn; không nên đặt API key trực tiếp trong mã HTML/JavaScript.</div>
+    <div class="footer">Bài tập Chương 4 · Nghiên cứu và ứng dụng ChatGPT trong học tập và nghiên cứu</div>
+  </main>
+</div>
+
+<script>
+const pages = {
+  explain: {
+    title: "Giải thích bài học",
+    intro: "Nhập một khái niệm để nhận phần giải thích dễ hiểu, phù hợp với trình độ của bạn.",
+    heading: "Tìm hiểu kiến thức mới",
+    hint: "Ví dụ: Trí tuệ nhân tạo là gì? Hãy giải thích cho sinh viên năm nhất.",
+    fields: `<label for="topic">Nội dung cần giải thích</label><textarea id="topic" placeholder="Nhập khái niệm hoặc nội dung bạn muốn tìm hiểu..."></textarea>
+      <label for="level">Mức độ giải thích</label><select id="level"><option>Người mới bắt đầu</option><option>Sinh viên đại học</option><option>Nâng cao</option></select>`,
+    run: () => {
+      const t = val("topic"), level = val("level");
+      if (!t) return "Vui lòng nhập nội dung cần giải thích.";
+      return `CHỦ ĐỀ: ${t}\n\n1. Khái niệm\nĐây là nội dung bạn đang tìm hiểu. Trong bản demo, hệ thống ghi nhận chủ đề và minh họa cấu trúc câu trả lời.\n\n2. Mức độ trình bày\n${level}\n\n3. Ví dụ thực tế\n- Ví dụ 1: Liên hệ nội dung với hoạt động học tập hằng ngày.\n- Ví dụ 2: Tìm một tình huống thực tế có sử dụng kiến thức này.\n- Ví dụ 3: Thử áp dụng kiến thức vào một bài tập nhỏ.\n\n4. Ghi nhớ\nHãy đối chiếu phần giải thích với giáo trình và tài liệu đáng tin cậy.`;
+    }
+  },
+  quiz: {
+    title: "Tạo câu hỏi ôn tập",
+    intro: "Nhập nội dung bài học và chọn số lượng câu hỏi để tạo bộ câu hỏi ôn tập minh họa.",
+    heading: "Ôn tập và kiểm tra kiến thức",
+    hint: "Dán nội dung bài học vào ô bên dưới.",
+    fields: `<label for="lesson">Nội dung bài học</label><textarea id="lesson" placeholder="Dán nội dung bài học vào đây..."></textarea>
+      <label for="count">Số câu hỏi</label><select id="count"><option>5</option><option>10</option><option>15</option><option>20</option></select>`,
+    run: () => {
+      const t = val("lesson"), n = Number(val("count"));
+      if (!t) return "Vui lòng nhập nội dung bài học.";
+      return `BỘ CÂU HỎI ÔN TẬP (${n} câu)\n\nNội dung đã nhập: ${t.slice(0, 350)}${t.length > 350 ? "..." : ""}\n\nBản demo chưa phân tích nội dung bằng AI nên chưa tạo được câu hỏi và đáp án chính xác. Khi tích hợp API, hệ thống sẽ sinh ${n} câu trắc nghiệm A/B/C/D dựa trên bài học và kèm đáp án giải thích.`;
+    }
+  },
+  summary: {
+    title: "Tóm tắt tài liệu",
+    intro: "Rút gọn văn bản thành các ý chính để hỗ trợ đọc và ghi nhớ tài liệu.",
+    heading: "Tóm tắt nội dung",
+    hint: "Dán đoạn văn hoặc nội dung tài liệu cần tóm tắt.",
+    fields: `<label for="document">Văn bản cần tóm tắt</label><textarea id="document" placeholder="Dán văn bản cần tóm tắt..." style="min-height:190px"></textarea>
+      <label for="style">Kiểu tóm tắt</label><select id="style"><option>3 câu ngắn gọn</option><option>Các ý chính dạng gạch đầu dòng</option><option>Tóm tắt chi tiết</option></select>`,
+    run: () => {
+      const t = val("document"), s = val("style");
+      if (!t) return "Vui lòng nhập văn bản cần tóm tắt.";
+      const sentences = t.match(/[^.!?]+[.!?]*/g) || [t];
+      return `KIỂU TÓM TẮT: ${s}\n\nNỘI DUNG ĐÃ NHẬN:\n${t}\n\nBản demo hiện chỉ hiển thị nội dung đầu vào. Khi kết nối AI, hệ thống sẽ phân tích văn bản, chọn ý chính và tạo bản tóm tắt theo định dạng đã chọn.`;
+    }
+  },
+  prompt: {
+    title: "Cải thiện Prompt",
+    intro: "Biến yêu cầu chung chung thành câu lệnh rõ mục tiêu, đối tượng và định dạng đầu ra.",
+    heading: "Tối ưu câu lệnh",
+    hint: "Ví dụ câu lệnh ban đầu: Giải thích AI.",
+    fields: `<label for="oldPrompt">Câu lệnh ban đầu</label><textarea id="oldPrompt" placeholder="Nhập câu lệnh bạn muốn cải thiện..."></textarea>`,
+    run: () => {
+      const t = val("oldPrompt");
+      if (!t) return "Vui lòng nhập câu lệnh ban đầu.";
+      return `CÂU LỆNH BAN ĐẦU:\n${t}\n\nGỢI Ý CẤU TRÚC PROMPT TỐT HƠN:\n"Hãy đóng vai một giảng viên. Hãy ${t.toLowerCase()} cho sinh viên năm nhất. Sử dụng ngôn ngữ dễ hiểu, trình bày theo từng ý, đưa ra 3 ví dụ thực tế và kết thúc bằng 3 câu hỏi kiểm tra kiến thức."\n\nĐIỂM ĐÃ BỔ SUNG:\n- Xác định vai trò của ChatGPT.\n- Nêu rõ đối tượng người đọc.\n- Yêu cầu cách trình bày và ví dụ.\n- Bổ sung phần kiểm tra kiến thức.\n\nĐây là gợi ý theo mẫu trong bản demo; AI có thể tối ưu sâu hơn khi được tích hợp.`;
+    }
+  }
+};
+
+let current = "explain";
+const formArea = document.getElementById("formArea");
+const result = document.getElementById("result");
+function val(id) { return (document.getElementById(id)?.value || "").trim(); }
+
+function render(page) {
+  current = page;
+  const p = pages[page];
+  document.getElementById("pageTitle").textContent = p.title;
+  document.getElementById("pageIntro").textContent = p.intro;
+  formArea.innerHTML = `<h2>${p.heading}</h2><p class="hint">${p.hint}</p>${p.fields}`;
+  document.getElementById("runBtn").textContent = page === "explain" ? "Giải thích" :
+    page === "quiz" ? "Tạo câu hỏi" : page === "summary" ? "Tóm tắt" : "Cải thiện Prompt";
+  result.style.display = "none";
+  document.querySelectorAll(".nav button").forEach(b => b.classList.toggle("active", b.dataset.page === page));
+}
+document.querySelectorAll(".nav button").forEach(b => b.addEventListener("click", () => render(b.dataset.page)));
+document.getElementById("runBtn").addEventListener("click", () => {
+  result.innerHTML = "";
+  const output = pages[current].run();
+  const title = document.createElement("h3");
+  title.textContent = output.startsWith("Vui lòng") ? "Thông báo" : "Kết quả minh họa";
+  const body = document.createElement("div");
+  body.textContent = output;
+  result.append(title, body);
+  result.style.display = "block";
+});
+render("explain");
+</script>
+</body>
+</html>
